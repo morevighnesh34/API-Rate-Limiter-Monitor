@@ -1,0 +1,5 @@
+# Copy this file to src/main/resources/application-local.properties.
+# The copied file is ignored by Git. Never commit real credentials.
+spring.datasource.url=jdbc:mysql://localhost:3306/rate_limiter?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+spring.datasource.username=root
+spring.datasource.password=change-me

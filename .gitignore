@@ -1,0 +1,30 @@
+### Maven / build output ###
+target/
+*.war
+
+### Local secrets (never commit) ###
+application-local.properties
+**/application-local.properties
+.env
+.env.*
+!.env.example
+
+### IDE / editor ###
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+*.launch
+
+### Logs / runtime ###
+*.log
+logs/
+tomcat.*/
+work/
+
+### OS files ###
+.DS_Store
+Thumbs.db
+desktop.ini
