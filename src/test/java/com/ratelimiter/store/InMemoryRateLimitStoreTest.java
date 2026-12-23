@@ -54,6 +54,7 @@ class InMemoryRateLimitStoreTest {
 
         store.whitelist("partner-key");
         assertTrue(store.isWhitelisted("partner-key"));
+        assertTrue(store.getWhitelistedKeys().contains("partner-key"));
         assertFalse(store.isBlocked("partner-key"));
 
         RateLimitStore.RateLimitDecision whitelisted = store.tryAcquire("partner-key", 1, 60);
@@ -63,6 +64,7 @@ class InMemoryRateLimitStoreTest {
 
         store.block("partner-key");
         assertTrue(store.isBlocked("partner-key"));
+        assertTrue(store.getBlockedKeys().contains("partner-key"));
         assertFalse(store.isWhitelisted("partner-key"));
 
         RateLimitStore.RateLimitDecision blocked = store.tryAcquire("partner-key", 1, 60);
@@ -94,8 +96,10 @@ class InMemoryRateLimitStoreTest {
 
         store.tryAcquire("limited-key", 5, 60);
         assertEquals(1, store.currentRequestCount("limited-key", 60));
+        assertTrue(store.getTrackedKeys().contains("limited-key"));
         store.reset("limited-key");
         assertEquals(0, store.currentRequestCount("limited-key", 60));
+        assertFalse(store.getTrackedKeys().contains("limited-key"));
 
         store.block("blocked-key");
         store.reset("blocked-key");
@@ -109,6 +113,9 @@ class InMemoryRateLimitStoreTest {
 
         assertFalse(store.isBlocked("another-blocked-key"));
         assertFalse(store.isWhitelisted("trusted-key"));
+        assertTrue(store.getTrackedKeys().isEmpty());
+        assertTrue(store.getBlockedKeys().isEmpty());
+        assertTrue(store.getWhitelistedKeys().isEmpty());
         assertEquals(0, store.currentRequestCount("limited-key", 60));
     }
 

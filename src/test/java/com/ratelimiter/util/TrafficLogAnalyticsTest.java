@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 class TrafficLogAnalyticsTest {
 
+    private final TrafficLogAnalytics analytics = new TrafficLogAnalytics();
+
     @Test
     void summarizesWildcardCollectionsWithLambdaExpressions() {
         List<? extends TrafficLog> logs = List.of(
@@ -21,22 +23,22 @@ class TrafficLogAnalyticsTest {
                 new TestTrafficLog("/api/otp", "BLOCKED", 429)
         );
 
-        Map<String, Long> byStatus = TrafficLogAnalytics.countByStatus(logs);
+        Map<String, Long> byStatus = analytics.countByStatus(logs);
         assertEquals(3L, byStatus.get("ALLOWED"));
         assertEquals(2L, byStatus.get("BLOCKED"));
 
-        Map<String, Long> byEndpoint = TrafficLogAnalytics.countByEndpoint(logs);
+        Map<String, Long> byEndpoint = analytics.countByEndpoint(logs);
         assertEquals(2L, byEndpoint.get("/api/login"));
         assertEquals(2L, byEndpoint.get("/api/search"));
         assertEquals(1L, byEndpoint.get("/api/otp"));
 
-        long blockedCount = TrafficLogAnalytics.countMatching(
+        long blockedCount = analytics.countMatching(
                 logs,
                 log -> "BLOCKED".equals(log.getStatus())
         );
         assertEquals(2L, blockedCount);
 
-        List<TrafficLog> allowedSearchLogs = TrafficLogAnalytics.filterMatching(
+        List<TrafficLog> allowedSearchLogs = analytics.filterMatching(
                 logs,
                 log -> "/api/search".equals(log.getEndpoint()) && "ALLOWED".equals(log.getStatus())
         );
@@ -51,15 +53,15 @@ class TrafficLogAnalyticsTest {
                 new TestTrafficLog("/api/export", "BLOCKED", 429)
         );
 
-        List<TestTrafficLog> allowedLogs = TrafficLogAnalytics.filterMatching(
+        List<TestTrafficLog> allowedLogs = analytics.filterMatching(
                 logs,
                 log -> "ALLOWED".equals(log.getStatus())
         );
 
         assertEquals(1, allowedLogs.size());
         assertEquals("/api/export", allowedLogs.get(0).getEndpoint());
-        assertEquals(1L, TrafficLogAnalytics.countByStatus(logs).get("BLOCKED"));
-        assertTrue(TrafficLogAnalytics.filterMatching(logs, null).isEmpty());
+        assertEquals(1L, analytics.countByStatus(logs).get("BLOCKED"));
+        assertTrue(analytics.filterMatching(logs, null).isEmpty());
     }
 
     @Test
@@ -73,7 +75,7 @@ class TrafficLogAnalyticsTest {
         TestTrafficLog middle = new TestTrafficLog("/api/middle", "ALLOWED", 200);
         middle.setCreatedAt(LocalDateTime.of(2026, 1, 1, 11, 0));
 
-        List<TestTrafficLog> sorted = TrafficLogAnalytics.sortNewestFirst(
+        List<TestTrafficLog> sorted = analytics.sortNewestFirst(
                 List.of(oldest, newest, middle)
         );
 

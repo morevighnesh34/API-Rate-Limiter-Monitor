@@ -2,11 +2,14 @@ package com.ratelimiter.store;
 
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -149,6 +152,29 @@ public class InMemoryRateLimitStore implements RateLimitStore<String> {
     public void unwhitelist(String key) {
         validateKey(key);
         whitelistedKeys.remove(key);
+    }
+
+    @Override
+    public Set<String> getTrackedKeys() {
+        TreeSet<String> tracked = requestTimestamps.entrySet().stream()
+                .filter(entry -> {
+                    synchronized (entry.getValue()) {
+                        return !entry.getValue().isEmpty();
+                    }
+                })
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(TreeSet::new));
+        return Collections.unmodifiableSet(tracked);
+    }
+
+    @Override
+    public Set<String> getBlockedKeys() {
+        return Collections.unmodifiableSet(new TreeSet<>(blockedKeys));
+    }
+
+    @Override
+    public Set<String> getWhitelistedKeys() {
+        return Collections.unmodifiableSet(new TreeSet<>(whitelistedKeys));
     }
 
     private void evictExpired(List<Long> timestamps, long cutoffMillis) {

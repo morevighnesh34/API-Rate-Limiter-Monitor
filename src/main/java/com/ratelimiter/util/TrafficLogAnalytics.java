@@ -9,13 +9,12 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
-public final class TrafficLogAnalytics {
+@Component
+public class TrafficLogAnalytics {
 
-    private TrafficLogAnalytics() {
-    }
-
-    public static <T extends TrafficLog> long countMatching(
+    public <T extends TrafficLog> long countMatching(
             List<? extends T> logs,
             Predicate<? super T> predicate) {
         if (logs == null || predicate == null) {
@@ -28,7 +27,7 @@ public final class TrafficLogAnalytics {
                 .count();
     }
 
-    public static <T extends TrafficLog> List<T> filterMatching(
+    public <T extends TrafficLog> List<T> filterMatching(
             List<? extends T> logs,
             Predicate<? super T> predicate) {
         if (logs == null || predicate == null) {
@@ -41,7 +40,7 @@ public final class TrafficLogAnalytics {
                 .toList();
     }
 
-    public static <T extends TrafficLog> List<T> sortNewestFirst(List<? extends T> logs) {
+    public <T extends TrafficLog> List<T> sortNewestFirst(List<? extends T> logs) {
         if (logs == null) {
             return List.of();
         }
@@ -56,7 +55,7 @@ public final class TrafficLogAnalytics {
                 .toList();
     }
 
-    public static <T extends TrafficLog> Map<String, Long> countByStatus(List<? extends T> logs) {
+    public <T extends TrafficLog> Map<String, Long> countByStatus(List<? extends T> logs) {
         if (logs == null) {
             return Map.of();
         }
@@ -71,7 +70,7 @@ public final class TrafficLogAnalytics {
                 ));
     }
 
-    public static <T extends TrafficLog> Map<String, Long> countByEndpoint(List<? extends T> logs) {
+    public <T extends TrafficLog> Map<String, Long> countByEndpoint(List<? extends T> logs) {
         if (logs == null) {
             return Map.of();
         }

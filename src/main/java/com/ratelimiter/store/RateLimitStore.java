@@ -1,5 +1,7 @@
 package com.ratelimiter.store;
 
+import java.util.Set;
+
 public interface RateLimitStore<K> {
 
     String REASON_ALLOWED = "ALLOWED";
@@ -26,6 +28,12 @@ public interface RateLimitStore<K> {
     void whitelist(K key);
 
     void unwhitelist(K key);
+
+    Set<K> getTrackedKeys();
+
+    Set<K> getBlockedKeys();
+
+    Set<K> getWhitelistedKeys();
 
     record RateLimitDecision(boolean allowed,
                              int requestCount,
