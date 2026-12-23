@@ -1,0 +1,37 @@
+package com.ratelimiter.store;
+
+public interface RateLimitStore<K> {
+
+    String REASON_ALLOWED = "ALLOWED";
+    String REASON_WHITELISTED = "WHITELISTED";
+    String REASON_BLOCKED = "BLOCKED";
+    String REASON_LIMIT_EXCEEDED = "LIMIT_EXCEEDED";
+
+    RateLimitDecision tryAcquire(K key, int maxRequests, long windowSeconds);
+
+    int currentRequestCount(K key, long windowSeconds);
+
+    void reset(K key);
+
+    void resetAll();
+
+    boolean isBlocked(K key);
+
+    void block(K key);
+
+    void unblock(K key);
+
+    boolean isWhitelisted(K key);
+
+    void whitelist(K key);
+
+    void unwhitelist(K key);
+
+    record RateLimitDecision(boolean allowed,
+                             int requestCount,
+                             int maxRequests,
+                             long windowSeconds,
+                             long retryAfterSeconds,
+                             String reason) {
+    }
+}
