@@ -22,6 +22,7 @@ public class GlobalExceptionHandler {
         metadata.put("limit", exception.getLimitCount());
         metadata.put("windowSeconds", exception.getWindowSeconds());
         metadata.put("requestCount", exception.getRequestCount());
+        metadata.put("remaining", 0);
         metadata.put("retryAfterSeconds", exception.getRetryAfterSeconds());
 
         HttpHeaders headers = new HttpHeaders();

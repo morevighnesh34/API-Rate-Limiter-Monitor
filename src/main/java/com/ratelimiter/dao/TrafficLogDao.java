@@ -95,6 +95,19 @@ public class TrafficLogDao {
         return total == null ? 0L : total;
     }
 
+    public long countByStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return 0L;
+        }
+        String normalizedStatus = status.trim().toUpperCase(Locale.ROOT);
+        Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM traffic_logs WHERE status = ?",
+                Long.class,
+                normalizedStatus
+        );
+        return total == null ? 0L : total;
+    }
+
     public int clearAll() {
         return jdbcTemplate.update("DELETE FROM traffic_logs");
     }

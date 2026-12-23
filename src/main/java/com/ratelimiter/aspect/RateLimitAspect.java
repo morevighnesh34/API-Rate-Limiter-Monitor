@@ -64,6 +64,7 @@ public class RateLimitAspect {
         }
 
         if (databaseRule != null && !databaseRule.isEnabled()) {
+            applyDisabledHeaders(response, maxRequests, windowSeconds);
             return proceedAndLog(
                     joinPoint,
                     response,
@@ -82,6 +83,8 @@ public class RateLimitAspect {
             String reason = RateLimitStore.REASON_BLOCKED.equals(decision.reason())
                     ? "Client key is blocked"
                     : "Rate limit exceeded for endpoint " + endpoint;
+
+            applyRateLimitHeaders(response, decision, true);
 
             TrafficLog blockedLog = buildLog(
                     endpoint,
@@ -110,6 +113,8 @@ public class RateLimitAspect {
         String allowedMessage = RateLimitStore.REASON_WHITELISTED.equals(decision.reason())
                 ? "Client key is whitelisted"
                 : "Request allowed";
+
+        applyRateLimitHeaders(response, decision, false);
 
         return proceedAndLog(
                 joinPoint,
@@ -194,6 +199,35 @@ public class RateLimitAspect {
         } catch (RuntimeException exception) {
             LOGGER.warn("Failed to persist traffic log for endpoint {}: {}", log.getEndpoint(), exception.getMessage());
         }
+    }
+
+    private void applyRateLimitHeaders(HttpServletResponse response,
+                                       RateLimitDecision decision,
+                                       boolean blocked) {
+        if (response == null) {
+            return;
+        }
+
+        int remaining = blocked ? 0 : Math.max(0, decision.maxRequests() - decision.requestCount());
+        response.setHeader("X-RateLimit-Limit", Integer.toString(decision.maxRequests()));
+        response.setHeader("X-RateLimit-Remaining", Integer.toString(remaining));
+        response.setHeader("X-RateLimit-Window", Long.toString(decision.windowSeconds()));
+
+        if (blocked) {
+            response.setHeader("Retry-After", Long.toString(decision.retryAfterSeconds()));
+        }
+        if (RateLimitStore.REASON_WHITELISTED.equals(decision.reason())) {
+            response.setHeader("X-RateLimit-Whitelisted", "true");
+        }
+    }
+
+    private void applyDisabledHeaders(HttpServletResponse response, int maxRequests, int windowSeconds) {
+        if (response == null) {
+            return;
+        }
+        response.setHeader("X-RateLimit-Enabled", "false");
+        response.setHeader("X-RateLimit-Limit", Integer.toString(maxRequests));
+        response.setHeader("X-RateLimit-Window", Integer.toString(windowSeconds));
     }
 
     private String resolveEndpoint(RateLimit rateLimit, HttpServletRequest request) {
