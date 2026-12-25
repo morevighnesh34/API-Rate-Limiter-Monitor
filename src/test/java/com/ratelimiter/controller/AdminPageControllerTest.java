@@ -41,7 +41,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-@WebMvcTest(controllers = {AuthController.class, DashboardController.class})
+@WebMvcTest(controllers = {AuthController.class, DashboardController.class, PortalController.class})
 @Import({
         AdminAuthService.class,
         AdminControlService.class,
@@ -111,6 +111,13 @@ class AdminPageControllerTest {
         mockMvc.perform(get("/admin/dashboard"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void portalLoadsPubliclyWithoutAdminLogin() throws Exception {
+        mockMvc.perform(get("/portal"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("portal"));
     }
 
     @Test

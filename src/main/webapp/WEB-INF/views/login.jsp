@@ -38,6 +38,9 @@
             <button type="submit" class="btn btn-primary btn-block">Sign in</button>
         </form>
 
+        <a class="btn btn-ghost btn-block portal-link" href="${pageContext.request.contextPath}/portal">
+            Open User Portal ↗
+        </a>
         <p class="hint">Seeded demo account: <code>admin</code> / <code>Admin@123</code></p>
     </section>
 </main>

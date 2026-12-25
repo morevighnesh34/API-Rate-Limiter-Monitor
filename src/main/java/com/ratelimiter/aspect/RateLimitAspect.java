@@ -53,6 +53,7 @@ public class RateLimitAspect {
 
         String endpoint = resolveEndpoint(rateLimit, request);
         String clientKey = resolveClientKey(request);
+        String scopeKey = RateLimitStore.bucketKey(clientKey, endpoint);
         String requestMethod = request != null ? request.getMethod() : "UNKNOWN";
 
         RateLimitRule databaseRule = rateLimitRuleDao.findByEndpoint(endpoint).orElse(null);
@@ -64,6 +65,7 @@ public class RateLimitAspect {
         }
 
         if (databaseRule != null && !databaseRule.isEnabled()) {
+            rateLimitStore.releaseTrace(clientKey, scopeKey, windowSeconds);
             applyDisabledHeaders(response, maxRequests, windowSeconds);
             return proceedAndLog(
                     joinPoint,
@@ -78,7 +80,12 @@ public class RateLimitAspect {
             );
         }
 
-        RateLimitDecision decision = rateLimitStore.tryAcquire(clientKey, maxRequests, windowSeconds);
+        RateLimitDecision decision = rateLimitStore.tryAcquire(
+                clientKey,
+                scopeKey,
+                maxRequests,
+                windowSeconds
+        );
         if (!decision.allowed()) {
             String reason = RateLimitStore.REASON_BLOCKED.equals(decision.reason())
                     ? "Client key is blocked"
@@ -114,6 +121,7 @@ public class RateLimitAspect {
                 ? "Client key is whitelisted"
                 : "Request allowed";
 
+        rateLimitStore.releaseTrace(clientKey, scopeKey, windowSeconds);
         applyRateLimitHeaders(response, decision, false);
 
         return proceedAndLog(

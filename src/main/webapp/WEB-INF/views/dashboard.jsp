@@ -22,6 +22,8 @@
         </div>
     </div>
     <div class="session-box">
+        <a class="btn btn-ghost btn-small" href="${pageContext.request.contextPath}/portal"
+           target="_blank" rel="noopener">Open User Portal ↗</a>
         <div class="session-user">
             <span class="muted small">Signed in as</span>
             <strong><c:out value="${sessionScope.authenticatedAdmin.displayName}"/></strong>
@@ -53,38 +55,14 @@
         </article>
     </section>
 
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h2>Live Viva Demo Tester</h2>
-                <p class="muted small">Fire requests directly at the protected endpoints with your chosen client key.</p>
-            </div>
-            <div class="field-inline">
-                <label for="demoClientKey">X-API-Key</label>
-                <input id="demoClientKey" type="text" value="viva-demo" spellcheck="false" autocomplete="off">
-            </div>
+    <section class="panel portal-callout" aria-label="Public user portal">
+        <div>
+            <p class="eyebrow">Live two-window demo</p>
+            <h2>Run real user traffic from the Public Portal</h2>
+            <p class="muted small">Open the portal side-by-side, pick a user identity, and run search, OTP, login, or report actions. This monitor syncs every 1.5 seconds.</p>
         </div>
-
-        <div class="demo-actions">
-            <button type="button" class="btn" data-demo-action="login">POST /api/login</button>
-            <button type="button" class="btn" data-demo-action="otp">POST /api/otp</button>
-            <button type="button" class="btn" data-demo-action="search">GET /api/search</button>
-            <button type="button" class="btn" data-demo-action="export">GET /api/export</button>
-        </div>
-
-        <div class="demo-result" aria-live="polite">
-            <div class="demo-result-head">
-                <span id="demoHttpBadge" class="badge badge-idle">WAITING</span>
-                <code id="demoEndpoint">No request sent yet</code>
-            </div>
-            <p id="demoMessage" class="muted demo-message">Choose an endpoint to start the live demo.</p>
-            <div class="demo-meta">
-                <span id="demoRemaining">Remaining: —</span>
-                <span id="demoRetry">Retry-After: —</span>
-            </div>
-        </div>
-
-        <ul id="demoHistory" class="demo-history" aria-label="Recent demo requests"></ul>
+        <a class="btn btn-primary" href="${pageContext.request.contextPath}/portal"
+           target="_blank" rel="noopener">Open User Portal ↗</a>
     </section>
 
     <section class="panel">
@@ -167,7 +145,12 @@
                 <h3>Blocked <span id="blockedCount" class="count-pill">${fn:length(clientStatus.blockedKeys)}</span></h3>
                 <div id="blockedClients" class="chip-list">
                     <c:forEach items="${clientStatus.blockedKeys}" var="key">
-                        <span class="chip chip-blocked mono"><c:out value="${key}"/></span>
+                        <span class="chip chip-blocked mono">
+                            <c:out value="${key}"/>
+                            <button type="button" class="chip-action"
+                                    data-unblock-key="${fn:escapeXml(key)}"
+                                    aria-label="Unblock client">Unblock</button>
+                        </span>
                     </c:forEach>
                     <c:if test="${empty clientStatus.blockedKeys}">
                         <span class="muted small">None</span>
@@ -192,7 +175,10 @@
         <div class="panel-header">
             <div>
                 <h2>Traffic Logs</h2>
-                <p class="muted small"><span class="live-dot"></span> Live monitor · refreshes every 5 seconds</p>
+                <p class="muted small">
+                    <span class="live-dot"></span> Live monitor · refreshes every 1.5 seconds
+                    <span id="liveSyncedAt" class="mono"></span>
+                </p>
             </div>
             <div class="filter-row">
                 <label class="sr-only" for="statusFilter">Filter by status</label>

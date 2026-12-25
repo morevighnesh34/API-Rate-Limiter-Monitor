@@ -8,8 +8,26 @@ public interface RateLimitStore<K> {
     String REASON_WHITELISTED = "WHITELISTED";
     String REASON_BLOCKED = "BLOCKED";
     String REASON_LIMIT_EXCEEDED = "LIMIT_EXCEEDED";
+    String BUCKET_SEPARATOR = "\u001F";
+
+    static String bucketKey(String clientKey, String endpoint) {
+        return clientKey + BUCKET_SEPARATOR + endpoint;
+    }
 
     RateLimitDecision tryAcquire(K key, int maxRequests, long windowSeconds);
+
+    default RateLimitDecision tryAcquire(K clientKey,
+                                         K scopeKey,
+                                         int maxRequests,
+                                         long windowSeconds) {
+        return tryAcquire(clientKey, maxRequests, windowSeconds);
+    }
+
+    void releaseTrace(K key, long windowSeconds);
+
+    default void releaseTrace(K clientKey, K scopeKey, long windowSeconds) {
+        releaseTrace(clientKey, windowSeconds);
+    }
 
     int currentRequestCount(K key, long windowSeconds);
 

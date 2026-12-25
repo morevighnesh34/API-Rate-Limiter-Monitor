@@ -4,6 +4,7 @@ import com.ratelimiter.dao.RateLimitRuleDao;
 import com.ratelimiter.dao.TrafficLogDao;
 import com.ratelimiter.dto.ClientKeyRequest;
 import com.ratelimiter.dto.ClientStatusResponse;
+import com.ratelimiter.dto.DashboardLiveResponse;
 import com.ratelimiter.dto.RuleUpdateRequest;
 import com.ratelimiter.dto.TrafficLogsResponse;
 import com.ratelimiter.model.RateLimitRule;
@@ -13,6 +14,7 @@ import com.ratelimiter.util.TrafficLogAnalytics;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -102,6 +104,24 @@ public class AdminControlService {
                 statusCounts,
                 endpointCounts,
                 sortedLogs.size()
+        );
+    }
+
+    public DashboardLiveResponse getLiveDashboard(String status, String endpoint, int limit) {
+        TrafficLogsResponse logs = getLogs(status, endpoint, null, limit);
+        Set<String> trackedKeys = rateLimitStore.getTrackedKeys();
+        Set<String> blockedKeys = rateLimitStore.getBlockedKeys();
+        Set<String> whitelistedKeys = rateLimitStore.getWhitelistedKeys();
+
+        return new DashboardLiveResponse(
+                trafficLogDao.count(),
+                trafficLogDao.countByStatus("ALLOWED"),
+                trafficLogDao.countByStatus("BLOCKED"),
+                trackedKeys.size(),
+                trackedKeys,
+                blockedKeys,
+                whitelistedKeys,
+                logs
         );
     }
 

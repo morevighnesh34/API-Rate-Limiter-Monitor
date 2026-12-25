@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -229,6 +231,80 @@ class Phase3ApiIntegrationTest {
                 .andExpect(jsonPath("$.data.logs[0].clientKey").value("blocked-client"))
                 .andExpect(jsonPath("$.data.statusCounts.BLOCKED").value(1))
                 .andExpect(jsonPath("$['data']['endpointCounts']['/api/otp']").value(1));
+    }
+
+    @Test
+    void blockedClientAppearsInStoreAndAdminStatusThenResetRemovesIt() throws Exception {
+        when(rateLimitRuleDao.findByEndpoint("/api/otp"))
+                .thenReturn(Optional.of(rule(2L, "/api/otp", 1, 60, true)));
+
+        String clientKey = "blocked-status-client";
+        String otpBody = "{\"destination\":\"student@example.com\"}";
+
+        mockMvc.perform(post("/api/otp")
+                        .header("X-API-Key", clientKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(otpBody))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/otp")
+                        .header("X-API-Key", clientKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(otpBody))
+                .andExpect(status().isTooManyRequests());
+
+        assertTrue(rateLimitStore.isBlocked(clientKey));
+        assertTrue(rateLimitStore.getBlockedKeys().contains(clientKey));
+
+        mockMvc.perform(get("/api/admin/clients/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.blockedKeys[0]").value(clientKey));
+
+        mockMvc.perform(post("/api/admin/clients/reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clientKey\":\"" + clientKey + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.blockedKeys").isEmpty());
+
+        assertFalse(rateLimitStore.isBlocked(clientKey));
+        assertFalse(rateLimitStore.getBlockedKeys().contains(clientKey));
+    }
+
+    @Test
+    void dashboardLiveEndpointReturnsSummaryClientSetsAndFilteredLogs() throws Exception {
+        rateLimitStore.tryAcquire(
+                "viva-demo",
+                RateLimitStore.bucketKey("viva-demo", "/api/otp"),
+                3,
+                60
+        );
+        rateLimitStore.block("blocked-demo");
+        rateLimitStore.whitelist("trusted-demo");
+
+        when(trafficLogDao.count()).thenReturn(14L);
+        when(trafficLogDao.countByStatus("ALLOWED")).thenReturn(11L);
+        when(trafficLogDao.countByStatus("BLOCKED")).thenReturn(3L);
+        when(trafficLogDao.findRecent(100)).thenReturn(List.of(
+                trafficLog("/api/otp", "viva-demo", "BLOCKED", 429,
+                        LocalDateTime.of(2026, 1, 1, 12, 0)),
+                trafficLog("/api/search", "viva-demo", "ALLOWED", 200,
+                        LocalDateTime.of(2026, 1, 1, 11, 0))
+        ));
+
+        mockMvc.perform(get("/api/admin/dashboard/live")
+                        .param("status", "BLOCKED")
+                        .param("endpoint", "/api/otp"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.totalRequests").value(14))
+                .andExpect(jsonPath("$.data.allowedCount").value(11))
+                .andExpect(jsonPath("$.data.blockedCount").value(3))
+                .andExpect(jsonPath("$.data.activeTrackedClients").value(1))
+                .andExpect(jsonPath("$.data.trackedKeys[0]").value("viva-demo"))
+                .andExpect(jsonPath("$.data.blockedKeys[0]").value("blocked-demo"))
+                .andExpect(jsonPath("$.data.whitelistedKeys[0]").value("trusted-demo"))
+                .andExpect(jsonPath("$.data.logs.totalCount").value(1))
+                .andExpect(jsonPath("$.data.logs.logs[0].clientKey").value("viva-demo"));
     }
 
     private static RateLimitRule rule(Long id,

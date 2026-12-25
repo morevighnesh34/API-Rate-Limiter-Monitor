@@ -119,6 +119,68 @@ class InMemoryRateLimitStoreTest {
         assertEquals(0, store.currentRequestCount("limited-key", 60));
     }
 
+    @Test
+    void autoBlockExpiresAndClearsBlockedSet() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        InMemoryRateLimitStore store = new InMemoryRateLimitStore(clock);
+        String clientKey = "auto-block-client";
+
+        assertTrue(store.tryAcquire(clientKey, 1, 10).allowed());
+        RateLimitStore.RateLimitDecision blocked = store.tryAcquire(clientKey, 1, 10);
+        assertFalse(blocked.allowed());
+        assertEquals(RateLimitStore.REASON_LIMIT_EXCEEDED, blocked.reason());
+        assertTrue(store.isBlocked(clientKey));
+        assertTrue(store.getBlockedKeys().contains(clientKey));
+
+        RateLimitStore.RateLimitDecision stillBlocked = store.tryAcquire(clientKey, 1, 10);
+        assertFalse(stillBlocked.allowed());
+        assertEquals(RateLimitStore.REASON_BLOCKED, stillBlocked.reason());
+        assertTrue(stillBlocked.retryAfterSeconds() <= 10);
+
+        clock.advanceSeconds(10);
+        assertFalse(store.isBlocked(clientKey));
+        assertTrue(store.getBlockedKeys().isEmpty());
+        assertTrue(store.tryAcquire(clientKey, 1, 10).allowed());
+    }
+
+    @Test
+    void raisingLimitImmediatelyClearsAutoBlock() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        InMemoryRateLimitStore store = new InMemoryRateLimitStore(clock);
+        String clientKey = "limit-increase-client";
+        String scopeKey = RateLimitStore.bucketKey(clientKey, "/api/otp");
+
+        assertTrue(store.tryAcquire(clientKey, scopeKey, 1, 60).allowed());
+        RateLimitStore.RateLimitDecision blocked = store.tryAcquire(clientKey, scopeKey, 1, 60);
+        assertFalse(blocked.allowed());
+        assertTrue(store.isBlocked(clientKey));
+
+        RateLimitStore.RateLimitDecision raised = store.tryAcquire(clientKey, scopeKey, 2, 60);
+        assertTrue(raised.allowed());
+        assertEquals(2, raised.requestCount());
+        assertFalse(store.isBlocked(clientKey));
+    }
+
+    @Test
+    void keepsEndpointWindowsIndependentForSameClientAndResetClearsAll() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        InMemoryRateLimitStore store = new InMemoryRateLimitStore(clock);
+        String clientKey = "multi-endpoint-client";
+        String otpScope = RateLimitStore.bucketKey(clientKey, "/api/otp");
+        String searchScope = RateLimitStore.bucketKey(clientKey, "/api/search");
+
+        assertTrue(store.tryAcquire(clientKey, otpScope, 1, 60).allowed());
+        assertTrue(store.tryAcquire(clientKey, searchScope, 5, 60).allowed());
+        assertEquals(1, store.currentRequestCount(searchScope, 60));
+        assertFalse(store.tryAcquire(clientKey, otpScope, 1, 60).allowed());
+        assertTrue(store.isBlocked(clientKey));
+
+        store.reset(clientKey);
+        assertFalse(store.isBlocked(clientKey));
+        assertTrue(store.getTrackedKeys().isEmpty());
+        assertTrue(store.tryAcquire(clientKey, otpScope, 1, 60).allowed());
+    }
+
     private static final class MutableClock extends Clock {
 
         private Instant currentInstant;

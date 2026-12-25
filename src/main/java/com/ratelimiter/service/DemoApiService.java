@@ -45,6 +45,12 @@ public class DemoApiService {
                     "title", "Admin Client Whitelist Controls",
                     "category", "Admin API",
                     "endpoint", "/api/admin/clients/whitelist"
+            ),
+            Map.of(
+                    "id", "doc-06",
+                    "title", "Java Collections & Lambda Expressions",
+                    "category", "Advanced Java",
+                    "endpoint", "/api/search"
             )
     );
 

@@ -3,6 +3,7 @@ package com.ratelimiter.controller;
 import com.ratelimiter.dto.ApiResponse;
 import com.ratelimiter.dto.ClientKeyRequest;
 import com.ratelimiter.dto.ClientStatusResponse;
+import com.ratelimiter.dto.DashboardLiveResponse;
 import com.ratelimiter.dto.RuleUpdateRequest;
 import com.ratelimiter.dto.TrafficLogsResponse;
 import com.ratelimiter.model.RateLimitRule;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.util.StringUtils;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -98,5 +100,27 @@ public class AdminApiController {
                 "Client status loaded",
                 adminControlService.getClientStatus()
         );
+    }
+
+    @GetMapping("/dashboard/live")
+    public ApiResponse<DashboardLiveResponse> getDashboardLive(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String endpoint,
+            @RequestParam(defaultValue = "100") int limit) {
+        return ApiResponse.success(
+                "Live dashboard state loaded",
+                adminControlService.getLiveDashboard(
+                        normalizeFilter(status),
+                        normalizeFilter(endpoint),
+                        limit
+                )
+        );
+    }
+
+    private String normalizeFilter(String value) {
+        if (!StringUtils.hasText(value) || "ALL".equalsIgnoreCase(value.trim())) {
+            return null;
+        }
+        return value.trim();
     }
 }
