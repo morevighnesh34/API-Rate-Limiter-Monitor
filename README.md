@@ -1,5 +1,10 @@
 # API Rate-Limiter & Real-Time Traffic Monitor
 
+[![Java CI](https://github.com/morevighnesh123-ai/API-Rate-Limiter-Monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/morevighnesh123-ai/API-Rate-Limiter-Monitor/actions/workflows/ci.yml)
+[![Java 23](https://img.shields.io/badge/Java-23-orange?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/23/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Student:** Vighnesh More · **Roll No.:** C26073  
 **Course:** MCA Semester 1 · MCA12 – Advanced Java  
 **Stack:** Java 23, Spring Boot 3.5, Spring AOP, Spring JDBC (`JdbcTemplate`), MySQL 8, JSP/JSTL
@@ -68,6 +73,8 @@ Edit `src/main/resources/application-local.properties`. It is ignored by Git and
 ```powershell
 mvn -B test
 ```
+
+GitHub Actions runs the same Maven verification and packages the WAR on pushes and pull requests through `.github/workflows/ci.yml`.
 
 ### 4. Start the Application
 
@@ -178,3 +185,7 @@ src/main/resources/static/
   js/portal.js    Public user actions, identity switcher, 429 countdowns
   js/dashboard.js 1.5s live sync, inline unblock, rule/client/log controls
 ```
+
+## License
+
+MIT © 2026 Vighnesh More. See [LICENSE](LICENSE).
